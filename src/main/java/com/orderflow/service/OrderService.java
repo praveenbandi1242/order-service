@@ -1,14 +1,14 @@
 package com.orderflow.service;
 
+import com.orderflow.client.ProductClient;
+import com.orderflow.client.ProductResponse;
 import com.orderflow.dto.CreateOrderRequest;
 import com.orderflow.dto.OrderResponse;
 import com.orderflow.exception.ResourceNotFoundException;
 import com.orderflow.entity.Order;
 import com.orderflow.entity.OrderStatus;
-import com.orderflow.entity.Product;
 import com.orderflow.mapper.OrderMapper;
 import com.orderflow.repository.OrderRepository;
-import com.orderflow.repository.ProductRepository;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,16 +24,13 @@ import java.util.List;
 public class OrderService {
 
     private final OrderRepository orderRepository;
-    private final ProductRepository productRepository;
-    private final ProductService productService;
+
     private final OrderMapper orderMapper;
+
+    private final ProductClient productClient;
 
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request){
-
-        Product product = productRepository.findById(request.getProductId())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Product Not Found with id : " + request.getProductId()));
 
         log.info(
                 "Creating Order | productId={} quantity={}",
@@ -41,23 +38,13 @@ public class OrderService {
                 request.getQuantity()
         );
 
-        log.info(
-                "Current Stock={}",
-                product.getStock()
-        );
-
-        productService.reduceStock(product, request.getQuantity());
-
-        log.info(
-                "Stock Updated={}",
-                product.getStock()
-        );
+        ProductResponse product = productClient.getProduct(request.getProductId());
 
         BigDecimal total = product.getPrice()
                 .multiply(BigDecimal.valueOf(request.getQuantity()));
 
         Order order = Order.builder()
-                .product(product)
+                .productId(request.getProductId())
                 .quantity(request.getQuantity())
                 .totalPrice(total)
                 .status(OrderStatus.CREATED)
@@ -104,12 +91,6 @@ public class OrderService {
         if (order.getStatus() == OrderStatus.CANCELLED) {
             return orderMapper.toResponse(order);
         }
-
-        Product product = order.getProduct();
-
-        product.setStock(product.getStock() + order.getQuantity());
-
-        productRepository.save(product);
 
         order.setStatus(OrderStatus.CANCELLED);
 

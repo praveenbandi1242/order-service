@@ -48,7 +48,6 @@ class OrderControllerTest {
 
         OrderResponse response = OrderResponse.builder()
                 .id(1L)
-                .productName("MacBook Air")
                 .quantity(2)
                 .totalPrice(BigDecimal.valueOf(200000))
                 .status("CREATED")
@@ -65,7 +64,6 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("Order created successfully"))
                 .andExpect(jsonPath("$.data.id").value(1))
-                .andExpect(jsonPath("$.data.productName").value("MacBook Air"))
                 .andExpect(jsonPath("$.data.quantity").value(2))
                 .andExpect(jsonPath("$.data.status").value("CREATED"));
     }
@@ -88,7 +86,6 @@ class OrderControllerTest {
 
         OrderResponse response = OrderResponse.builder()
                 .id(1L)
-                .productName("MacBook Air")
                 .quantity(2)
                 .totalPrice(BigDecimal.valueOf(200000))
                 .status("CREATED")
@@ -103,7 +100,6 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("Order fetched successfully"))
                 .andExpect(jsonPath("$.data.id").value(1))
-                .andExpect(jsonPath("$.data.productName").value("MacBook Air"))
                 .andExpect(jsonPath("$.data.status").value("CREATED"));
     }
 
@@ -124,7 +120,6 @@ class OrderControllerTest {
 
         OrderResponse response = OrderResponse.builder()
                 .id(1L)
-                .productName("MacBook Air")
                 .quantity(2)
                 .totalPrice(BigDecimal.valueOf(200000))
                 .status("CREATED")
@@ -138,8 +133,8 @@ class OrderControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("Orders fetched successfully"))
-                .andExpect(jsonPath("$.data[0].id").value(1))
-                .andExpect(jsonPath("$.data[0].productName").value("MacBook Air"));
+                .andExpect(jsonPath("$.data[0].id").value(1));
+//                .andExpect(jsonPath("$.data[0].productName").value("MacBook Air"));
     }
 
     @Test
@@ -148,7 +143,6 @@ class OrderControllerTest {
 
         OrderResponse response = OrderResponse.builder()
                 .id(1L)
-                .productName("MacBook Air")
                 .quantity(2)
                 .totalPrice(BigDecimal.valueOf(200000))
                 .status("CANCELLED")

@@ -16,7 +16,7 @@ public class OrderResponse {
 
     private Long id;
 
-    private String productName;
+    private Long productId;
 
     private Integer quantity;
 

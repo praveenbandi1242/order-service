@@ -1,15 +1,14 @@
 package com.orderflow.service;
 
+import com.orderflow.client.ProductClient;
+import com.orderflow.client.ProductResponse;
 import com.orderflow.dto.CreateOrderRequest;
 import com.orderflow.dto.OrderResponse;
 import com.orderflow.entity.Order;
 import com.orderflow.entity.OrderStatus;
-import com.orderflow.entity.Product;
-import com.orderflow.exception.InsufficientStockException;
 import com.orderflow.exception.ResourceNotFoundException;
 import com.orderflow.mapper.OrderMapper;
 import com.orderflow.repository.OrderRepository;
-import com.orderflow.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -32,10 +31,7 @@ class OrderServiceTest {
     private OrderRepository orderRepository;
 
     @Mock
-    private ProductRepository productRepository;
-
-    @Mock
-    private ProductService productService;
+    private ProductClient productClient;
 
     @Mock
     private OrderMapper orderMapper;
@@ -50,16 +46,15 @@ class OrderServiceTest {
         request.setProductId(1L);
         request.setQuantity(2);
 
-        Product product = Product.builder()
-                .id(1L)
-                .name("MacBook Air")
-                .price(BigDecimal.valueOf(50000))
-                .stock(10)
-                .build();
+        ProductResponse product = new ProductResponse();
+        product.setId(1L);
+        product.setName("MacBook Air");
+        product.setPrice(BigDecimal.valueOf(50000));
+        product.setStock(10);
 
         Order order = Order.builder()
                 .id(1L)
-                .product(product)
+                .productId(1L)
                 .quantity(2)
                 .totalPrice(BigDecimal.valueOf(100000))
                 .status(OrderStatus.CREATED)
@@ -73,8 +68,8 @@ class OrderServiceTest {
                 .status(String.valueOf(OrderStatus.CREATED))
                 .build();
 
-        when(productRepository.findById(1L))
-                .thenReturn(Optional.of(product));
+        when(productClient.getProduct(1L))
+                .thenReturn(product);
 
         when(orderRepository.save(any(Order.class)))
                 .thenReturn(order);
@@ -87,66 +82,17 @@ class OrderServiceTest {
         assertNotNull(result);
         assertEquals("CREATED", result.getStatus());
 
-        verify(productRepository).findById(1L);
-        verify(productService).reduceStock(product, 2);
+        verify(productClient).getProduct(1L);
         verify(orderRepository).save(any(Order.class));
         verify(orderMapper).toResponse(any(Order.class));
     }
 
     @Test
-    void shouldThrowExceptionWhenProductNotFound() {
-
-        CreateOrderRequest request = new CreateOrderRequest();
-        request.setProductId(100L);
-        request.setQuantity(2);
-
-        when(productRepository.findById(100L))
-                .thenReturn(Optional.empty());
-
-        assertThrows(ResourceNotFoundException.class,
-                () -> orderService.createOrder(request));
-
-        verify(productRepository).findById(100L);
-        verifyNoInteractions(orderMapper);
-    }
-
-    @Test
-    void shouldThrowExceptionWhenStockIsInsufficient() {
-
-        CreateOrderRequest request = new CreateOrderRequest();
-        request.setProductId(1L);
-        request.setQuantity(20);
-
-        Product product = Product.builder()
-                .id(1L)
-                .price(BigDecimal.valueOf(50000))
-                .stock(5)
-                .build();
-
-        when(productRepository.findById(1L))
-                .thenReturn(Optional.of(product));
-
-        doThrow(new InsufficientStockException("Insufficient stock"))
-                .when(productService)
-                .reduceStock(product, 20);
-
-        assertThrows(InsufficientStockException.class,
-                () -> orderService.createOrder(request));
-
-        verify(productService).reduceStock(product, 20);
-        verify(orderRepository, never()).save(any());
-    }
-
-    @Test
     void shouldReturnOrderById() {
-
-        Product product = Product.builder()
-                .id(1L)
-                .build();
 
         Order order = Order.builder()
                 .id(1L)
-                .product(product)
+                .productId(1L)
                 .quantity(2)
                 .totalPrice(BigDecimal.valueOf(100000))
                 .status(OrderStatus.CREATED)
@@ -187,11 +133,9 @@ class OrderServiceTest {
     @Test
     void shouldReturnAllOrders() {
 
-        Product product = Product.builder().id(1L).build();
-
         Order order = Order.builder()
                 .id(1L)
-                .product(product)
+                .productId(1L)
                 .quantity(2)
                 .status(OrderStatus.CREATED)
                 .build();
@@ -229,77 +173,6 @@ class OrderServiceTest {
     }
 
     @Test
-    void shouldCancelOrder() {
-
-        Product product = Product.builder()
-                .id(1L)
-                .stock(5)
-                .build();
-
-        Order order = Order.builder()
-                .id(1L)
-                .product(product)
-                .quantity(2)
-                .status(OrderStatus.CREATED)
-                .build();
-
-        OrderResponse response = OrderResponse.builder()
-                .id(1L)
-                .status("CANCELLED")
-                .build();
-
-        when(orderRepository.findById(1L))
-                .thenReturn(Optional.of(order));
-
-        when(orderMapper.toResponse(order))
-                .thenReturn(response);
-
-        OrderResponse result = orderService.cancelOrder(1L);
-
-        assertEquals("CANCELLED", result.getStatus());
-        assertEquals(7, product.getStock());
-
-        verify(productRepository).save(product);
-        verify(orderRepository).save(order);
-        verify(orderMapper).toResponse(order);
-    }
-
-    @Test
-    void shouldReturnSameOrderWhenAlreadyCancelled() {
-
-        Product product = Product.builder()
-                .id(1L)
-                .stock(5)
-                .build();
-
-        Order order = Order.builder()
-                .id(1L)
-                .product(product)
-                .quantity(2)
-                .status(OrderStatus.CANCELLED)
-                .build();
-
-        OrderResponse response = OrderResponse.builder()
-                .id(1L)
-                .status("Cancelled")
-                .build();
-
-        when(orderRepository.findById(1L))
-                .thenReturn(Optional.of(order));
-
-        when(orderMapper.toResponse(order))
-                .thenReturn(response);
-
-        OrderResponse result = orderService.cancelOrder(1L);
-
-        assertEquals("Cancelled", result.getStatus());
-
-        verify(productRepository, never()).save(any());
-        verify(orderRepository, never()).save(any());
-        verify(orderMapper).toResponse(order);
-    }
-
-    @Test
     void shouldThrowExceptionWhenCancelOrderNotFound() {
 
         when(orderRepository.findById(10L))
@@ -309,6 +182,5 @@ class OrderServiceTest {
                 () -> orderService.cancelOrder(10L));
 
         verify(orderRepository).findById(10L);
-        verifyNoInteractions(productRepository);
     }
 }

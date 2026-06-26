@@ -1,20 +1,19 @@
 package com.orderflow.integration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.orderflow.client.ProductClient;
+import com.orderflow.client.ProductResponse;
 import com.orderflow.config.AbstractIntegrationTest;
 import com.orderflow.dto.CreateOrderRequest;
 import com.orderflow.entity.Order;
 import com.orderflow.entity.OrderStatus;
-import com.orderflow.entity.Product;
 import com.orderflow.repository.OrderRepository;
-import com.orderflow.repository.ProductRepository;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,7 +22,7 @@ import java.time.LocalDateTime;
 
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -36,36 +35,23 @@ class OrderIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockBean
+    private ProductClient productClient;
+
     @Autowired
     private ObjectMapper objectMapper;
 
     @Autowired
-    private ProductRepository productRepository;
-
-    @Autowired
     private OrderRepository orderRepository;
 
-    private Product savedProduct;
     private Order savedOrder;
 
     @BeforeEach
     void setup() {
 
-//        orderRepository.deleteAll();
-//        productRepository.deleteAll();
-
-        savedProduct = productRepository.save(
-                Product.builder()
-                        .name("MacBook Air")
-                        .price(BigDecimal.valueOf(99999))
-                        .stock(10)
-                        .deleted(false)
-                        .build()
-        );
-
         savedOrder = orderRepository.save(
                 Order.builder()
-                        .product(savedProduct)
+                        .productId(1L)
                         .quantity(2)
                         .totalPrice(BigDecimal.valueOf(199998))
                         .status(OrderStatus.CREATED)
@@ -78,8 +64,15 @@ class OrderIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("Create Order")
     void createOrder_ShouldReturn201() throws Exception {
 
+        ProductResponse productResponse = new ProductResponse();
+        productResponse.setId(1L);
+        productResponse.setPrice(BigDecimal.valueOf(99999));
+
+        when(productClient.getProduct(1L))
+                .thenReturn(productResponse);
+
         CreateOrderRequest request = new CreateOrderRequest();
-        request.setProductId(savedProduct.getId());
+        request.setProductId(1L);
         request.setQuantity(2);
 
         mockMvc.perform(post("/api/orders")
@@ -87,7 +80,6 @@ class OrderIntegrationTest extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.productName").value("MacBook Air"))
                 .andExpect(jsonPath("$.data.quantity").value(2))
                 .andExpect(jsonPath("$.data.status").value("CREATED"));
     }
@@ -110,6 +102,11 @@ class OrderIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("Create Order Product Not Found")
     void createOrder_ProductNotFound_ShouldReturn404() throws Exception {
 
+        when(productClient.getProduct(999L))
+                .thenThrow(new com.orderflow.exception.ResourceNotFoundException(
+                        "Product not found with id : 999"
+                ));
+
         CreateOrderRequest request = new CreateOrderRequest();
         request.setProductId(999L);
         request.setQuantity(2);
@@ -126,8 +123,7 @@ class OrderIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/api/orders/{id}", savedOrder.getId()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.id").value(savedOrder.getId()))
-                .andExpect(jsonPath("$.data.productName").value("MacBook Air"));
+                .andExpect(jsonPath("$.data.id").value(savedOrder.getId()));
     }
 
     @Test

@@ -8,7 +8,6 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface OrderMapper {
 
-    @Mapping(source = "product.name", target = "productName")
-    @Mapping(source = "status", target = "status")
     OrderResponse toResponse(Order order);
+
 }

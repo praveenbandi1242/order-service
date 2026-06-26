@@ -1,12 +1,12 @@
 server:
-  port: 8080
+  port: 8082
 
 spring:
   application:
-    name: orderflow
+    name: order
 
   datasource:
-    url: jdbc:mysql://localhost:3307/orderflow
+    url: jdbc:mysql://localhost:3307/order_db
     username: orderflow
     password: orderflow
     driver-class-name: com.mysql.cj.jdbc.Driver
