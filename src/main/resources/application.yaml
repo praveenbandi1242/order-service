@@ -4,12 +4,16 @@ server:
 spring:
   application:
     name: order
+  data:
+    redis:
+      host: localhost
+      port: 6379
 
   datasource:
-    url: jdbc:mysql://localhost:3307/order_db
-    username: orderflow
-    password: orderflow
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:postgresql://localhost:5433/order_db
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:

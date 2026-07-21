@@ -19,6 +19,7 @@ import java.util.List;
         name = "Order APIs",
         description = "Operations related to Orders"
 )
+@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/orders")
 @RequiredArgsConstructor

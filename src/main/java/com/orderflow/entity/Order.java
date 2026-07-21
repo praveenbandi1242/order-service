@@ -27,7 +27,9 @@ public class Order {
 
     private Integer quantity;
 
+    @Column(name = "total_price", nullable = false)
     private BigDecimal totalPrice;
 
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 }
