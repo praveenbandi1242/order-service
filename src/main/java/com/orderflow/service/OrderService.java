@@ -9,6 +9,9 @@ import com.orderflow.entity.Order;
 import com.orderflow.entity.OrderStatus;
 import com.orderflow.mapper.OrderMapper;
 import com.orderflow.repository.OrderRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +33,9 @@ public class OrderService {
     private final ProductClient productClient;
 
     @Transactional
+//    @Caching(evict = {
+//            @CacheEvict(value = "ordersList", allEntries = true)
+//    })
     public OrderResponse createOrder(CreateOrderRequest request){
 
         log.info(
@@ -63,7 +69,10 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
+//    @Cacheable(value = "orders", key = "#id")
     public OrderResponse getOrderById(Long id) {
+
+        log.info("Cache MISS | Fetching order {} from DB", id);
 
         Order order = orderRepository.findById(id)
                 .orElseThrow(() ->
@@ -73,6 +82,7 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
+//    @Cacheable("ordersList")
     public List<OrderResponse> getAllOrders() {
 
         return orderRepository.findAll()
@@ -82,6 +92,10 @@ public class OrderService {
     }
 
     @Transactional
+//    @Caching(evict = {
+//            @CacheEvict(value = "orders", key = "#id"),
+//            @CacheEvict(value = "ordersList", allEntries = true)
+//    })
     public OrderResponse cancelOrder(Long id) {
 
         Order order = orderRepository.findById(id)

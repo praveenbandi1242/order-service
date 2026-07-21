@@ -14,17 +14,17 @@ public abstract class AbstractIntegrationTest {
 
         registry.add(
                 "spring.datasource.url",
-                () -> MySqlContainerConfig.getContainer().getJdbcUrl());
+                () -> PostgresContainerConfig.getContainer().getJdbcUrl());
 
         registry.add(
                 "spring.datasource.username",
-                () -> MySqlContainerConfig.getContainer().getUsername());
+                () -> PostgresContainerConfig.getContainer().getUsername());
 
         registry.add(
                 "spring.datasource.password",
-                () -> MySqlContainerConfig.getContainer().getPassword());
+                () -> PostgresContainerConfig.getContainer().getPassword());
 
         registry.add("spring.datasource.driver-class-name",
-                () -> MySqlContainerConfig.getContainer().getDriverClassName());
+                () -> PostgresContainerConfig.getContainer().getDriverClassName());
     }
 }

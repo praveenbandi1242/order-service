@@ -1,23 +1,22 @@
 
 services:
 
-  mysql:
-    image: mysql:8.4
-    container_name: orderflow-mysql
+  postgres:
+    image: postgres:17
+    container_name: postgres
 
     restart: unless-stopped
 
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: orderflow
-      MYSQL_USER: orderflow
-      MYSQL_PASSWORD: orderflow
+      POSTGRES_DB: product_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
 
     ports:
-      - "3307:3306"
+      - "5433:5432"
 
     volumes:
-      - mysql-data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
 
 volumes:
-  mysql-data:
+  postgres_data:
